@@ -4,6 +4,7 @@ first_page_side: right
 dpi: 200
 page_number_offset: 0
 layout_engine: doclayout
+min_region_area: 0.000005  # text layer: no OCR noise, keep short cells ("1", "2–10")
 ocr:
   default: pdf_text
 languages: [eng]
@@ -12,3 +13,5 @@ spell:
 preprocess:
   deskew: false
   flatten: false
+replacements:
+  - {pattern: '^◆\s*(\S+)\s*◆\s*', repl: '- \1 '}   # bullet glyph printed twice around the first word

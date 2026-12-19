@@ -90,6 +90,18 @@ class PaddleOcrCfg(_Model):
     batch_size: int = 16
 
 
+class PdfTextCfg(_Model):
+    """`pdf_text` engine: text set in a font whose text layer is broken (scrambled glyph mapping) is
+    read from the page image instead, span by span."""
+
+    ocr_fonts: list[str] = Field(default_factory=list)  # PDF font names, e.g. "SkolarLatinPro-Semibold"
+    ocr_engine: str = "paddle_ocr"  # needs single-line recognition (read_lines)
+    # single words read from the image: words in `ocr_word_fonts` matching `ocr_word_pattern`
+    # (e.g. a font whose letters are fine but whose digits are scrambled)
+    ocr_word_fonts: list[str] = Field(default_factory=list)
+    ocr_word_pattern: str = r"[0-9%&#]"
+
+
 class SpellCfg(_Model):
     """Hunspell-based post-correction and quality metrics (needs the `hunspell` CLI + dictionary)."""
 
@@ -149,6 +161,7 @@ class PageConfig(_Model):
     tesseract: TesseractCfg = Field(default_factory=TesseractCfg)
     paddle_ocr: PaddleOcrCfg = Field(default_factory=PaddleOcrCfg)
     paddle_vl: PaddleVLCfg = Field(default_factory=PaddleVLCfg)
+    pdf_text: PdfTextCfg = Field(default_factory=PdfTextCfg)
     spell: SpellCfg = Field(default_factory=SpellCfg)
     heading_levels: Literal["flat", "auto"] = "flat"
     replacements: list[Replacement] = Field(default_factory=list)

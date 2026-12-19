@@ -56,6 +56,18 @@ class PaddleOcrEngine:
         self.cfg = cfg
         self._det, self._rec = _models(cfg.det_model, cfg.rec_model, cfg.device)
 
+    def read_lines(self, crops: list[np.ndarray]) -> list[str]:
+        """Recognition only, one text line per crop (no detection): for single-line snippets."""
+        crops = [np.repeat(c[:, :, None], 3, axis=2) if c.ndim == 2 else c for c in crops]
+        if not crops:
+            return []
+        out = []
+        for res in self._rec.predict(crops, batch_size=self.cfg.batch_size):
+            j = res.json.get("res", {})
+            text, score = str(j.get("rec_text", "")).strip(), float(j.get("rec_score", 0.0))
+            out.append(text if score >= self.cfg.min_score else "")
+        return out
+
     def recognize(self, image: np.ndarray, kind: str) -> OcrResult:
         if image.ndim == 2:
             image = np.repeat(image[:, :, None], 3, axis=2)

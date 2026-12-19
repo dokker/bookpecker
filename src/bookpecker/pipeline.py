@@ -167,7 +167,11 @@ def start_ocr(gray: np.ndarray, layout: PageLayout, cfg: PageConfig,
     if text_layer:
         if pdf is None:
             raise ValueError("the pdf_text engine needs the PDF path")
-        from_pdf = pdf_text.recognize_page(str(pdf), layout.page, cfg.dpi, text_layer, origins)
+        reader = None
+        if cfg.pdf_text.ocr_fonts or cfg.pdf_text.ocr_word_fonts:
+            reader = get_engine(cfg.pdf_text.ocr_engine, cfg).read_lines
+        from_pdf = pdf_text.recognize_page(str(pdf), layout.page, cfg.dpi, text_layer, origins,
+                                           gray, reader, cfg.pdf_text)
     background: dict[int, Future] = {}
     if pool is not None:
         for rid, engine, crop, kind in jobs:
@@ -265,6 +269,8 @@ def process_page(book: Book, page: int, force_from: str | None = None,
         **dict.fromkeys(["ocr", "languages", "tesseract", "paddle_ocr", "paddle_vl", "crop_pad_x"], True),
         "spell": {"enabled", "dictionary"},  # the ensemble engine consults the dictionary
     })
+    if cfg.pdf_text.ocr_fonts or cfg.pdf_text.ocr_word_fonts:  # keeps other books' cache keys
+        ocr_cfg["pdf_text"] = cfg.pdf_text.model_dump()
     k_o = _key("ocr", ocr_cfg, k_l)
     if not fresh("ocr", k_o, p.ocr):
         log(f"  p{page:04d} ocr ({cfg.ocr.default})")

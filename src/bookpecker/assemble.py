@@ -101,6 +101,8 @@ def page_items(layout: PageLayout, ocr: dict[int, OcrResult], printed: int | Non
         if r.kind == "table":
             if res.markdown:
                 text = html_table_to_md(res.markdown)
+                if res.engine == "pdf_text":  # text-layer tables get the book's fixes too
+                    text = apply_replacements(text, fixes)
             else:  # engine without table support: one row per line
                 text = "  \n".join(apply_replacements(textfix.clean(ln.text), fixes)
                                    for ln in res.lines if ln.text.strip())

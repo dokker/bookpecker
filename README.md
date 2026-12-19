@@ -166,6 +166,11 @@ Oldalszámok mindig **1-alapú PDF-oldalindexek**.
 | `paddle_vl` | PaddleOCR-VL (0.9B VLM): **táblázat → Markdown/HTML** | **kísérleti**; nincs sorgeometria |
 | `pdf_text` | **digitális (nem szkennelt) PDF**: a szavak a PDF szövegrétegéből jönnek, OCR nélkül; a layout-modell adja a régiókat és a sorrendet; táblázat → Markdown-tábla | `preprocess.deskew: false` kell (a régiók pixelkoordinátái így képezhetők vissza a PDF-re); minden szó a legkisebb, középpontját tartalmazó régióhoz kerül |
 
+`pdf_text` és sérült szövegréteg (pl. iOS-ről újramentett PDF): a `pdf_text.ocr_fonts` fontjaival szedett
+szavakat, és az `ocr_word_fonts` fontjaiban az `ocr_word_pattern`-re illő szavakat (alapból számjegy, `%&#`)
+a motor a lap képéről olvassa be szavanként (`pdf_text.ocr_engine`, alapból `paddle_ocr`); a ligatúrák
+rossz leképezését a `replacements` javítja, a táblázatokban is. Minta: `books/sym-tot3.yaml`.
+
 ### Az `ensemble` működése
 
 A PP-OCRv5 adja a szöveget és a sorgeometriát; a Tesseract ugyanannak a régiónak ugyanarra a

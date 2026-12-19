@@ -1,0 +1,18 @@
+title: "Throne of Thorns 5 – Alberetor: The Haunted Waste"
+pdf: "/home/docker/Dropbox/books/symbaroum/Symbaroum - Throne of Thorns, Pt 5 - Alberetor - The Haunted Waste.pdf"
+first_page_side: right
+page_number_offset: -1
+dpi: 200
+margins: {top: 0.03, bottom: 0.03, inner: 0.03, outer: 0.03}
+layout_engine: doclayout
+min_region_area: 0.000005  # text layer: no OCR noise, keep short cells ("1", "2–10")
+ocr:
+  default: pdf_text
+languages: [eng]
+spell:
+  enabled: false
+preprocess:
+  deskew: false
+  flatten: false
+replacements:
+  - {pattern: '^◆\s*(\S+)\s*◆\s*', repl: '- \1 '}   # bullet glyph printed twice around the first word
