@@ -18,6 +18,7 @@ import numpy as np
 from . import assemble as asm
 from .config import Book, OcrCfg, PageConfig
 from .debug import overlay
+from .ocr import pdf_text
 from .imaging import preprocess, rasterize, read_gray, write_png
 from .layout.base import PageLayout
 from .layout.filters import assign_groups, content_box, filter_regions, find_margin_notes
@@ -137,22 +138,36 @@ def run_ocr(gray: np.ndarray, layout: PageLayout, cfg: PageConfig) -> dict[int, 
 
 
 def start_ocr(gray: np.ndarray, layout: PageLayout, cfg: PageConfig,
-              pool: Executor | None = None) -> Callable[[], dict[int, OcrResult]]:
+              pool: Executor | None = None, pdf: Path | None = None) -> Callable[[], dict[int, OcrResult]]:
     """OCR every text region; returns a callable that yields the results.
 
     With a thread `pool`, CPU-only work (Tesseract, also the ensemble's second engine) is
     submitted first so it runs while this thread drives the GPU engines; the returned callable
     then waits for it and merges – it may be called from another thread, so the next page's
     GPU work can start meanwhile. Without a pool everything runs right here.
+
+    Regions set to the `pdf_text` engine take their words from the PDF's text layer (needs `pdf`).
     """
     jobs = []
+    text_layer = []  # (id, kind, box) read from the PDF instead of the image
+    origins: dict[int, tuple[float, float]] = {}
     for r in layout.kept():
         if r.kind not in OCR_KINDS:
+            continue
+        if cfg.ocr.engine_for(r.kind) == pdf_text.NAME:
+            h, w = gray.shape
+            text_layer.append((r.id, r.kind, r.box))
+            origins[r.id] = (max(0, r.box.x0 - int(cfg.crop_pad_x * w)), max(0, r.box.y0 - 6))
             continue
         crop = region_crop(gray, layout, r, cfg.crop_pad_x)
         if crop.size == 0:
             continue
         jobs.append((r.id, get_engine(cfg.ocr.engine_for(r.kind), cfg), crop, r.kind))
+    from_pdf: dict[int, OcrResult] = {}
+    if text_layer:
+        if pdf is None:
+            raise ValueError("the pdf_text engine needs the PDF path")
+        from_pdf = pdf_text.recognize_page(str(pdf), layout.page, cfg.dpi, text_layer, origins)
     background: dict[int, Future] = {}
     if pool is not None:
         for rid, engine, crop, kind in jobs:
@@ -169,7 +184,7 @@ def start_ocr(gray: np.ndarray, layout: PageLayout, cfg: PageConfig,
             foreground[rid] = engine.primary.recognize(crop, kind)
 
     def finish() -> dict[int, OcrResult]:
-        results: dict[int, OcrResult] = {}
+        results: dict[int, OcrResult] = dict(from_pdf)
         for rid, engine, _, _ in jobs:
             if rid not in background:
                 results[rid] = foreground[rid]
@@ -255,7 +270,7 @@ def process_page(book: Book, page: int, force_from: str | None = None,
         log(f"  p{page:04d} ocr ({cfg.ocr.default})")
         gray = gray if gray is not None else read_gray(p.prep)
         layout = PageLayout.from_dict(_load_json(p.layout))
-        finish = start_ocr(gray, layout, cfg, pool)
+        finish = start_ocr(gray, layout, cfg, pool, book.pdf)
 
         def complete() -> None:
             results = finish()

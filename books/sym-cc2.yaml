@@ -1,0 +1,14 @@
+title: "Copper Crown 2 – Mark of the Beast"
+pdf: "/home/docker/Dropbox/books/symbaroum/Symbaroum - Copper Crown, Pt 2 - Mark of the Beast.pdf"
+first_page_side: right
+dpi: 200
+page_number_offset: 0
+layout_engine: doclayout
+ocr:
+  default: pdf_text
+languages: [eng]
+spell:
+  enabled: false
+preprocess:
+  deskew: false
+  flatten: false

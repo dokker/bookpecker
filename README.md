@@ -164,6 +164,7 @@ Oldalszámok mindig **1-alapú PDF-oldalindexek**.
 | `paddle_ocr` | PP-OCRv5 (sordetektálás + latin felismerő), GPU-n gyors; a gerinc melletti összenyomott sorokat és a sorvégi elválasztást jól olvassa | nincs en dash (–) a karakterkészletében; ű/ő helyett néha ú/ó (a `spell` lépés javítja) |
 | `tesseract` | gyors, CPU, jó magyar modell, sorgeometriát ad | a gerinc felé összenyomódó sorokon gyenge („fel2”, „Veszé: lyérzet”); táblázatot csak soronként |
 | `paddle_vl` | PaddleOCR-VL (0.9B VLM): **táblázat → Markdown/HTML** | **kísérleti**; nincs sorgeometria |
+| `pdf_text` | **digitális (nem szkennelt) PDF**: a szavak a PDF szövegrétegéből jönnek, OCR nélkül; a layout-modell adja a régiókat és a sorrendet; táblázat → Markdown-tábla | `preprocess.deskew: false` kell (a régiók pixelkoordinátái így képezhetők vissza a PDF-re); minden szó a legkisebb, középpontját tartalmazó régióhoz kerül |
 
 ### Az `ensemble` működése
 

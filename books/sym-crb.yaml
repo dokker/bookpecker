@@ -1,0 +1,15 @@
+title: "Symbaroum – Core Rulebook"
+pdf: "/home/docker/Dropbox/books/symbaroum/Symbaroum - Core Rulebook.pdf"
+first_page_side: right
+page_number_offset: -1
+dpi: 200
+margins: {top: 0.03, bottom: 0.03, inner: 0.03, outer: 0.03}
+layout_engine: doclayout
+ocr:
+  default: pdf_text
+languages: [eng]
+spell:
+  enabled: false
+preprocess:
+  deskew: false
+  flatten: false
