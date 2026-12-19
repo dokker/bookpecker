@@ -172,10 +172,11 @@ def _from_image(pdf: str, page: int, scale: float, words: list[tuple], cfg, gray
 
 
 def recognize_page(pdf: str, page: int, dpi: int, regions: list, origins: dict[int, tuple],
-                   gray=None, reader=None, cfg=None) -> dict[int, OcrResult]:
+                   gray=None, reader=None, cfg=None, skip: list | None = None) -> dict[int, OcrResult]:
     """`regions`: (id, kind, Box) in pixel coordinates; `origins`: region id → crop origin (x, y),
     the frame the other engines report line boxes in. With `cfg` (PdfTextCfg) naming broken fonts,
-    their text is read by `reader` (single-line OCR) from the page image `gray` instead."""
+    their text is read by `reader` (single-line OCR) from the page image `gray` instead.
+    `skip`: boxes of deliberately dropped regions (header, page number, figure…) whose words stay out."""
     words = _words(pdf, page, dpi / 72)
     if cfg is not None and (cfg.ocr_fonts or cfg.ocr_word_fonts) and reader is not None and gray is not None:
         drop, fixed = _from_image(pdf, page, dpi / 72, words, cfg, gray, reader)
@@ -191,6 +192,14 @@ def recognize_page(pdf: str, page: int, dpi: int, regions: list, origins: dict[i
         inside = [(b.area, rid) for rid, _, b in regions if b.x0 <= cx <= b.x1 and b.y0 <= cy <= b.y1]
         if inside:
             owned[min(inside)[1]].append(w)
+        elif not any(b.x0 <= cx <= b.x1 and b.y0 <= cy <= b.y1 for b in skip or []):
+            # in no kept region, e.g. a stat block's attribute line inside a dropped container
+            # table: goes to the nearest region above or below that overlaps it horizontally
+            h = w[3] - w[1]
+            near = [(min(abs(cy - b.y1), abs(cy - b.y0)), rid) for rid, _, b in regions
+                    if b.x0 < w[2] and w[0] < b.x1 and (abs(cy - b.y1) <= 2.5 * h or abs(cy - b.y0) <= 2.5 * h)]
+            if near:
+                owned[min(near)[1]].append(w)
     out: dict[int, OcrResult] = {}
     for rid, kind, _ in regions:
         lines = _visual_lines(owned[rid])

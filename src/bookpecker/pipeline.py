@@ -171,7 +171,9 @@ def start_ocr(gray: np.ndarray, layout: PageLayout, cfg: PageConfig,
         if cfg.pdf_text.ocr_fonts or cfg.pdf_text.ocr_word_fonts:
             reader = get_engine(cfg.pdf_text.ocr_engine, cfg).read_lines
         from_pdf = pdf_text.recognize_page(str(pdf), layout.page, cfg.dpi, text_layer, origins,
-                                           gray, reader, cfg.pdf_text)
+                                           gray, reader, cfg.pdf_text,
+                                           [r.box for r in layout.regions
+                                            if r.dropped and r.dropped not in ("container", "duplicate")])
     background: dict[int, Future] = {}
     if pool is not None:
         for rid, engine, crop, kind in jobs:

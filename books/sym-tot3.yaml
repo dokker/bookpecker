@@ -20,6 +20,8 @@ pdf_text:
   ocr_fonts: [SkolarLatinPro-Semibold]
   ocr_engine: paddle_ocr   # read span by span from the page image
   ocr_word_fonts: [SkolarLatinPro-Regular, SkolarLatinPro-Italic, SkolarLatinPro-Bold]   # digits scrambled
+  # digits come out as digits, %&# or, in page references, as !'",- only ("page !')", "page ',&")
+  ocr_word_pattern: '[0-9%&#]|^[("''!,-]*[!''"#%&,-]+[).,;:]*$'
 replacements:
   - {pattern: '^◆\s*(\S+)\s*◆\s*', repl: '- \1 '}   # bullet glyph printed twice around the first word
   - {pattern: '(?<=[A-Za-z])\+(?=[a-z])', repl: 'ffi'}
